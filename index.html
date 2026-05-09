@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco-Collect | Smart Waste Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div id="toast-container" class="fixed top-5 right-5 z-[200] space-y-2"></div>
+    <div id="loading-screen" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center space-y-4">
+        <div class="loader"></div>
+        <p class="font-bold text-emerald-600 animate-pulse">Eco-Collect Loading...</p>
+    </div>
+
+    <div id="app-root" class="min-h-screen hidden">
+        <div id="view-landing" class="view h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-br from-emerald-600 to-teal-800 text-white animate-in">
+            <div class="text-center space-y-6 max-w-md">
+                <i data-lucide="recycle" class="w-20 h-20 mx-auto text-emerald-200"></i>
+                <h1 class="text-5xl font-black tracking-tight">ECO-COLLECT</h1>
+                <p class="text-emerald-50 text-sm opacity-80">Smart Waste Management System</p>
+                <div class="flex flex-col gap-3 w-64 mx-auto pt-4">
+                    <button onclick="switchView('citizen-auth')" class="bg-white text-emerald-700 py-4 rounded-2xl font-bold shadow-xl hover:scale-105 transition-transform">Citizen Portal</button>
+                    <button onclick="switchView('admin-login')" class="bg-transparent border border-white/20 text-white/40 py-4 rounded-2xl font-medium hover:bg-white/5 transition-all">Secure Access</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-citizen-auth" class="view hidden min-h-screen flex items-center justify-center p-6 animate-in">
+            <div class="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl">
+                <div class="flex bg-slate-100 p-1 rounded-2xl mb-8">
+                    <button id="tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-3 rounded-xl font-bold transition-all bg-white shadow-sm text-emerald-600">Sign Up</button>
+                    <button id="tab-login" onclick="setAuthMode('login')" class="flex-1 py-3 rounded-xl font-bold transition-all text-slate-400">Log In</button>
+                </div>
+                <form id="auth-form" onsubmit="handleCitizenAuth(event)" class="space-y-4">
+                    <div id="signup-fields">
+                        <input id="auth-name" type="text" placeholder="Full Name" class="w-full p-4 border rounded-2xl mb-4">
+                        <input id="auth-mobile" type="tel" maxlength="10" placeholder="Mobile (10 digits)" class="w-full p-4 border rounded-2xl mb-4">
+                    </div>
+                    <input id="auth-email" required type="email" placeholder="Email" class="w-full p-4 border rounded-2xl">
+                    <input id="auth-pass" required type="password" placeholder="Password" class="w-full p-4 border rounded-2xl">
+                    <p id="auth-error" class="text-red-500 text-sm font-medium hidden"></p>
+                    <button type="submit" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold"><span id="auth-btn-text">Create Account</span></button>
+                    <button type="button" onclick="switchView('landing')" class="w-full text-slate-400 text-sm py-2">Go Back</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="view-citizen-details" class="view hidden min-h-screen flex items-center justify-center p-6 bg-emerald-50/30 animate-in">
+            <div class="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl">
+                <h2 class="text-2xl font-bold mb-6">Location Details</h2>
+                <form onsubmit="handleDetailsSubmit(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input id="loc-house" required placeholder="House No." class="p-4 border rounded-2xl w-full">
+                        <input id="loc-society" required placeholder="Society" class="p-4 border rounded-2xl w-full">
+                    </div>
+                    <select id="loc-city" required onchange="populateAreas(this.value)" class="w-full p-4 border rounded-2xl bg-white"></select>
+                    <select id="loc-area" required class="w-full p-4 border rounded-2xl bg-white"><option value="">Select Area</option></select>
+                    <button type="submit" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold">Submit</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="view-citizen-dashboard" class="view hidden min-h-screen pb-10 animate-in">
+            <header class="bg-white border-b px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+                <div class="relative"><button onclick="toggleNotifications()" class="text-slate-400 p-2"><i data-lucide="bell"></i></button><span id="notif-count" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">0</span></div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-100 p-2 rounded-full text-emerald-600"><i data-lucide="user"></i></div>
+                    <div><h2 id="dash-user-name" class="font-bold text-slate-800">User</h2><button onclick="switchView('citizen-details')" class="text-[10px] text-slate-400 uppercase flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> <span id="dash-user-loc">Loading...</span></button></div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="refreshDashboard()" class="text-slate-400 p-2"><i data-lucide="refresh-cw"></i></button>
+                    <button onclick="handleLogout()" class="text-slate-400 p-2"><i data-lucide="log-out"></i></button>
+                </div>
+            </header>
+
+            <div id="notification-panel" class="hidden fixed top-20 right-6 w-80 bg-white rounded-2xl shadow-xl border z-[150] max-h-96 overflow-y-auto">
+                <div class="p-4 border-b flex justify-between items-center"><span class="font-bold text-sm text-slate-700">Notifications</span><button onclick="clearNotifications()" class="text-xs text-red-500 font-bold">Clear All</button></div>
+                <div id="notification-list" class="divide-y text-sm"></div>
+            </div>
+
+            <main class="max-w-4xl mx-auto p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-6 rounded-3xl border shadow-sm">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase mb-4">Impact</h4>
+                        <div class="grid grid-cols-2 gap-3 text-center">
+                            <div class="bg-emerald-50 rounded-2xl p-3"><p id="impact-waste" class="text-xl font-bold text-emerald-600">0</p><p class="text-[10px]">KG Recycled</p></div>
+                            <div class="bg-blue-50 rounded-2xl p-3"><p id="impact-co2" class="text-xl font-bold text-blue-600">0</p><p class="text-[10px]">KG CO₂ Saved</p></div>
+                        </div>
+                    </div>
+                    <div class="bg-emerald-600 text-white p-6 rounded-3xl shadow-xl">
+                        <p class="text-[10px] font-bold uppercase mb-1">Eco Points</p>
+                        <h3 id="dash-eco-points" class="text-4xl font-black">0</h3>
+                        <div class="bg-white/10 rounded-2xl p-3 mt-4">
+                            <div class="flex justify-between"><span>💰 Wallet</span><span class="font-bold">₹<span id="dash-wallet">0</span></span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="space-y-4">
+                    <h3 class="font-bold text-slate-800">Recycle & Earn</h3>
+                    <div id="categories-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
+                </section>
+
+                <section class="bg-slate-800 text-white p-6 rounded-3xl space-y-4">
+                    <h4 class="font-bold text-orange-400 flex items-center gap-2"><i data-lucide="box"></i> Bulky Pickup</h4>
+                    <input id="bulky-text" placeholder="Describe items..." class="w-full bg-white/10 rounded-xl px-4 py-3 outline-none">
+                    <input id="bulky-photo-input" type="file" accept="image/*" class="hidden" onchange="onBulkyPhotoSelected(event)">
+                    <label for="bulky-photo-input" class="block w-full text-center border border-dashed p-4 rounded-xl cursor-pointer">Choose Photo</label>
+                    <div id="bulky-photo-preview" class="hidden mt-2"><img id="bulky-preview-img" class="w-full rounded-xl"></div>
+                    <button onclick="handleBulkyRequest()" class="w-full bg-orange-500 py-3 rounded-xl font-bold">Submit Request</button>
+                    <div id="bulky-status" class="hidden p-3 rounded-xl text-xs"></div>
+                </section>
+
+                <section class="space-y-4">
+                    <h3 class="font-bold text-slate-800">History</h3>
+                    <div class="bg-white rounded-3xl border overflow-hidden"><div id="history-list" class="divide-y text-sm"></div></div>
+                </section>
+            </main>
+        </div>
+
+        <div id="view-admin-login" class="view hidden h-screen flex items-center justify-center p-6 bg-white">
+            <form onsubmit="handleAdminLogin(event)" class="w-full max-w-sm space-y-6">
+                <h2 class="text-center font-bold text-slate-400 uppercase">Secure Terminal</h2>
+                <input id="admin-id" required placeholder="Admin Identifier" class="w-full p-4 bg-slate-50 rounded-2xl outline-none">
+                <input id="admin-pin" required type="password" placeholder="PIN" maxlength="6" class="w-full p-4 bg-slate-50 rounded-2xl text-center font-black">
+                <button type="submit" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold">Authorize</button>
+            </form>
+        </div>
+
+        <div id="view-admin-dashboard" class="view hidden min-h-screen bg-slate-50">
+            <header class="bg-slate-900 text-white p-6 flex justify-between items-center"><h1 id="admin-staff-name" class="font-bold">ADMIN</h1><button onclick="handleLogout()" class="bg-slate-800 px-4 py-2 rounded-xl text-xs font-bold">LOGOUT</button></header>
+            <main class="max-w-6xl mx-auto p-6 space-y-6">
+                <div class="bg-white p-6 rounded-3xl border shadow-sm">
+                    <h3 class="font-bold mb-4">Pending Bulky (<span id="bulky-count">0</span>)</h3>
+                    <div id="bulky-requests-list" class="space-y-3"></div>
+                </div>
+                <div class="bg-indigo-900 text-white p-6 rounded-3xl">
+                    <button onclick="runMLPrediction()" class="float-right bg-indigo-500 px-4 py-2 rounded-xl text-xs font-bold">Run ML</button>
+                    <h3 class="font-bold mb-4">Waste Threshold Predictor</h3>
+                    <div id="ml-prediction-result" class="text-xs italic">Analyze area data...</div>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border shadow-sm">
+                    <h3 class="font-bold mb-4">Rate Management</h3>
+                    <div class="grid grid-cols-2 gap-4"><input id="threshold-points" type="number" value="500" class="p-3 border rounded-xl"><input id="wallet-percent" type="number" value="50" class="p-3 border rounded-xl"></div>
+                    <div id="category-rates-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4"></div>
+                    <button onclick="updateRates()" class="w-full mt-4 bg-emerald-600 text-white py-3 rounded-xl font-bold">Save Rates</button>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border shadow-sm">
+                    <h3 class="font-bold mb-4">Monitoring</h3>
+                    <table class="w-full text-sm"><thead><tr class="text-slate-400 uppercase text-[10px]"><th>Area</th><th>Points</th><th>Status</th></tr></thead><tbody id="admin-monitoring-body"></tbody></table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="photo-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/90" onclick="this.classList.add('hidden')">
+        <img id="photo-modal-img" src="" class="max-w-full max-h-full rounded-xl">
+    </div>
+    <div id="waste-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4 modal-overlay"><div class="bg-white w-full max-w-sm rounded-3xl p-6 animate-in"><div id="modal-content"></div></div></div>
+
+    <script type="module" src="js/firebase.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/app.js"></script> <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
